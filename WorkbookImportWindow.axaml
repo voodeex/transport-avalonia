@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Transport.Desktop.WorkbookImportWindow"
+        Title="Импорт из Excel" Width="500" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="22" Spacing="12">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Лист Excel" Classes="muted" />
+            <ComboBox x:Name="SheetChoice" HorizontalAlignment="Stretch" AutomationProperties.Name="Лист Excel" />
+        </StackPanel>
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Оставьте диапазоны пустыми, чтобы найти таблицу по заголовкам «Запасы» и «Потребности». При ручном вводе укажите только ячейки с числами." />
+        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
+            <TextBlock Text="Тарифы" />
+            <TextBlock Grid.Column="1" Text="Запасы" />
+            <TextBlock Grid.Column="2" Text="Потребности" />
+            <TextBox x:Name="TariffRange" Grid.Row="1" PlaceholderText="B4:F6" Margin="0,4,8,0"
+                     AutomationProperties.Name="Диапазон тарифов" />
+            <TextBox x:Name="SupplyRange" Grid.Row="1" Grid.Column="1" PlaceholderText="G4:G6" Margin="0,4,8,0"
+                     AutomationProperties.Name="Диапазон запасов" />
+            <TextBox x:Name="DemandRange" Grid.Row="1" Grid.Column="2" PlaceholderText="B7:F7" Margin="0,4,0,0"
+                     AutomationProperties.Name="Диапазон потребностей" />
+        </Grid>
+        <TextBlock x:Name="LoadStatus" IsVisible="False" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Отмена" IsCancel="True" Click="Cancel_Click" />
+            <Button x:Name="LoadButton" Content="Импортировать" Classes="accent"
+                    IsDefault="True" Click="Load_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

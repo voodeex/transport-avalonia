@@ -1,0 +1,64 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Transport.Desktop.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+        <SolidColorBrush x:Key="PageBrush" Color="#EEF3F4" />
+        <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="InkBrush" Color="#182E34" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#475F66" />
+        <SolidColorBrush x:Key="LineBrush" Color="#CAD8DB" />
+        <SolidColorBrush x:Key="TableBrush" Color="#EAF1F2" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#006459" />
+        <SolidColorBrush x:Key="DummyBrush" Color="#DFEFEA" />
+        <SolidColorBrush x:Key="ErrorBrush" Color="#AA342B" />
+    </Application.Resources>
+    <Application.Styles>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#006459" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <Style Selector="Window">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Background" Value="{StaticResource PageBrush}" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="{StaticResource PaperBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="20,16" />
+        </Style>
+        <Style Selector="Border.tableCell">
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+            <Setter Property="Padding" Value="8,7" />
+        </Style>
+        <Style Selector="Border.tableCell.heading">
+            <Setter Property="Background" Value="{StaticResource TableBrush}" />
+        </Style>
+        <Style Selector="Border.tableCell.dummy">
+            <Setter Property="Background" Value="{StaticResource DummyBrush}" />
+        </Style>
+        <Style Selector="TextBox.number">
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="4,5" />
+            <Setter Property="Margin" Value="3" />
+        </Style>
+        <Style Selector="TextBox.number.total">
+            <Setter Property="Background" Value="{StaticResource TableBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBox.number.dummy">
+            <Setter Property="Background" Value="{StaticResource DummyBrush}" />
+        </Style>
+    </Application.Styles>
+</Application>
