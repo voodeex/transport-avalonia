@@ -1,3 +1,4 @@
+using System.IO;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -5,7 +6,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using ExcelDataReader;
-using NPOI.HSSF.UserModel;
+
 
 namespace Transport;
 
@@ -45,7 +46,7 @@ internal static class TransportWorkbook
         var rows = new List<(int Index, object?[] Cells)>();
         while (reader.Read())
         {
-            int header = FindHeader(reader, reader.FieldCount, "Запасы", "Запас", "Supply", "Stock");
+            int header = FindHeader(reader, reader.FieldCount, "Запасы", "Запас", "Запас, т", "Supply", "Stock");
             if (header > 0)
             {
                 stockColumn = header;
@@ -56,7 +57,7 @@ internal static class TransportWorkbook
             if (stockColumn < 0)
                 continue;
 
-            int demandLabel = FindHeader(reader, stockColumn, "Потребности", "Потребнрости", "Потребность", "Demand");
+            int demandLabel = FindHeader(reader, stockColumn, "Потребности", "Спрос, т", "Потребнрости", "Потребность", "Demand");
             if (demandLabel >= 0)
             {
                 var body = rows.SkipWhile(row => string.IsNullOrWhiteSpace(row.Cells[demandLabel]?.ToString())).ToArray();
@@ -267,35 +268,40 @@ internal static class TransportWorkbook
 
     private static string WriteLegacy(string path, bool exists, IEnumerable<object?[]> rows)
     {
-        using var book = exists ? OpenLegacy(path) : new HSSFWorkbook();
-        if (book.IsWriteProtected)
-            throw new FormatException("Книга защищена от записи. Выберите другую книгу для экспорта.");
-        string name = NextSheetName(Enumerable.Range(0, book.NumberOfSheets).Select(book.GetSheetName));
-        var sheet = book.CreateSheet(name);
-        sheet.SetColumnWidth(0, 34 * 256);
-        sheet.SetColumnWidth(1, 28 * 256);
-        sheet.DefaultColumnWidth = 20;
-        int rowNumber = 0;
-        foreach (var values in rows)
+        // Старый двоичный формат записывает отдельный экземпляр Excel.
+        var type = Type.GetTypeFromProgID("Excel.Application") ??
+            throw new InvalidOperationException("Для записи XLS нужен Excel. Выберите XLSX.");
+        dynamic excel = Activator.CreateInstance(type)!;
+        dynamic? book = null;
+        try
         {
-            var row = sheet.CreateRow(rowNumber++);
-            for (int column = 0; column < values.Length; column++)
-            {
-                if (values[column] is decimal number)
-                    row.CreateCell(column).SetCellValue((double)number);
-                else if (values[column] is string text)
-                    row.CreateCell(column).SetCellValue(text);
-            }
+            excel.DisplayAlerts = false;
+            excel.AutomationSecurity = 3;
+            excel.EnableEvents = false;
+            book = exists ? excel.Workbooks.Open(path, 0, false) : excel.Workbooks.Add(-4167);
+            if (book.ReadOnly) throw new IOException("Книга доступна только для чтения.");
+            var names = new List<string>();
+            foreach (dynamic item in book.Sheets) names.Add(item.Name);
+            string name = NextSheetName(names);
+            dynamic sheet = exists ? book.Worksheets.Add() : book.Worksheets[1];
+            sheet.Name = name;
+            var data = rows.ToList();
+            int width = data.Max(row => row.Length);
+            var cells = new object?[data.Count, width];
+            for (int i = 0; i < data.Count; i++)
+                for (int j = 0; j < data[i].Length; j++)
+                    cells[i,j] = data[i][j] is decimal n ? (double)n : data[i][j];
+            sheet.Range["A1"].Resize[data.Count, width].Value2 = cells;
+            sheet.UsedRange.Columns.AutoFit();
+            if (exists) book.Save();
+            else book.SaveAs(path, 56);
+            return name;
         }
-        using var output = File.Create(path);
-        book.Write(output);
-        return name;
-    }
-
-    private static HSSFWorkbook OpenLegacy(string path)
-    {
-        using var input = File.OpenRead(path);
-        return new HSSFWorkbook(input, preserveNodes: true);
+        finally
+        {
+            try { book?.Close(false); }
+            finally { excel.Quit(); }
+        }
     }
 
     private static string NextSheetName(IEnumerable<string?> names)

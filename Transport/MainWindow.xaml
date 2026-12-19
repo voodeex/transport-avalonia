@@ -1,73 +1,75 @@
-<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Transport.Desktop.MainWindow"
         Title="Транспортная задача"
-        Width="860" Height="815" MinWidth="675" MinHeight="490"
+        Width="980" Height="850" MinWidth="675" MinHeight="490"
         WindowStartupLocation="CenterScreen">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="26,20,26,26" Spacing="16">
-            <StackPanel Spacing="6">
-                <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Margin="18,12,18,14">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Транспортная задача" FontSize="29" FontWeight="SemiBold"
                                VerticalAlignment="Center" />
-                    <StackPanel x:Name="WorkbookActions" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                    <StackPanel x:Name="WorkbookActions" Grid.Column="1" Orientation="Horizontal"
                                 VerticalAlignment="Center">
                         <Button Content="Импорт Excel" Click="Import_Click" />
                         <Button Content="Экспорт Excel ▾" Click="ExportOptions_Click" />
                     </StackPanel>
                 </Grid>
                 <StackPanel x:Name="WorkbookExportOptions" Orientation="Horizontal"
-                            HorizontalAlignment="Right" Spacing="8" IsVisible="False">
+                            HorizontalAlignment="Right" Visibility="Collapsed">
                     <Button Content="Новая книга…" Click="ExportNew_Click" />
                     <Button Content="Добавить в существующую…" Click="ExportExisting_Click" />
                 </StackPanel>
-                <TextBlock x:Name="WorkbookStatus" TextWrapping="Wrap" IsVisible="False"
+                <TextBlock x:Name="WorkbookStatus" TextWrapping="Wrap" Visibility="Collapsed"
                            AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
 
-            <Border x:Name="InputPanel" Classes="panel">
-                <StackPanel Spacing="10">
-                    <StackPanel Spacing="3">
+            <Border x:Name="InputPanel" Style="{StaticResource panel}">
+                <StackPanel>
+                    <StackPanel>
                         <TextBlock Text="Исходные данные" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Classes="muted"
-                                   Text="Тарифы за тонну груза. Запасы и потребности указаны в тоннах." />
+                        <TextBlock Style="{StaticResource muted}"
+                                   Text="За тариф принята стоимость перевозки тонны при единичной ставке за километр. Запасы и потребности указаны в тоннах." />
                     </StackPanel>
-                    <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
-                        <StackPanel Spacing="3">
-                            <TextBlock Text="Поставщики" Classes="muted" />
-                            <NumericUpDown x:Name="SupplierCount" Minimum="1" Increment="1" FormatString="0.##"
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock Text="Поставщики" Style="{StaticResource muted}" />
+                            <TextBox x:Name="SupplierCount"
                                            Width="108" AutomationProperties.Name="Количество поставщиков" />
                         </StackPanel>
-                        <StackPanel Spacing="3">
-                            <TextBlock Text="Потребители" Classes="muted" />
-                            <NumericUpDown x:Name="ConsumerCount" Minimum="1" Increment="1" FormatString="0.##"
+                        <StackPanel>
+                            <TextBlock Text="Потребители" Style="{StaticResource muted}" />
+                            <TextBox x:Name="ConsumerCount"
                                            Width="108" AutomationProperties.Name="Количество потребителей" />
                         </StackPanel>
                         <Button Content="Применить" Click="Resize_Click" VerticalAlignment="Bottom" />
                         <Button Content="Очистить" Click="Clear_Click" VerticalAlignment="Bottom" />
-                        <Button Content="Данные из УП.xlsx" Click="Reset_Click" VerticalAlignment="Bottom" />
+                        <Button Content="Вариант 10" Click="Reset_Click" VerticalAlignment="Bottom" />
                     </WrapPanel>
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                        <Grid x:Name="InputGrid" />
+                        <Grid Margin="0,6" x:Name="InputGrid" />
                     </ScrollViewer>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,3,0,0">
+                    <Grid Margin="0,3,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <TextBlock x:Name="BalanceStatus" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <Button Content="Сбалансировать" Click="Balance_Click" />
-                            <Button Content="Рассчитать" Classes="accent" IsDefault="True"
+                            <Button Content="Рассчитать" Style="{StaticResource accent}" IsDefault="True"
                                     Click="Calculate_Click" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border x:Name="ResultsPanel" Classes="panel" IsVisible="False">
-                <StackPanel Spacing="9">
+            <Border x:Name="ResultsPanel" Style="{StaticResource panel}" Visibility="Collapsed">
+                <StackPanel>
                     <TextBlock Text="Опорные планы" FontSize="18" FontWeight="SemiBold" />
                     <TextBlock x:Name="ComparisonText" TextWrapping="Wrap" FontWeight="SemiBold"
                                Foreground="{StaticResource AccentBrush}" />
-                    <TabControl x:Name="PlanTabs" Padding="0">
+                    <TabControl Margin="0,6,0,0" x:Name="PlanTabs" Padding="0">
                         <TabItem x:Name="NorthwestTab" FontSize="16" />
                         <TabItem x:Name="MinimumTab" FontSize="16" />
                     </TabControl>
