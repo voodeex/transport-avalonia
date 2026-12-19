@@ -1,14 +1,18 @@
-using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Automation;
+using System.IO;
+using Microsoft.Win32;
 
 namespace Transport.Desktop;
 
-internal sealed partial class WorkbookImportWindow : Window
+public sealed partial class WorkbookImportWindow : Window
 {
-    private readonly IStorageFile _file;
+    internal TransportTable? Result { get; private set; }
+    private readonly string _file;
 
-    public WorkbookImportWindow(IStorageFile file, IReadOnlyList<string> sheets)
+    public WorkbookImportWindow(string file, IReadOnlyList<string> sheets)
     {
         _file = file;
         InitializeComponent();
@@ -34,10 +38,10 @@ internal sealed partial class WorkbookImportWindow : Window
         try
         {
             var mapping = selectedRanges == 0 ? null : new WorkbookRanges(ranges[0]!, ranges[1]!, ranges[2]!);
-            await using var source = await _file.OpenReadAsync();
+            await using var source = File.OpenRead(_file);
             var table = await Task.Run(() => TransportWorkbook.Import(source, sheet, mapping));
             if (IsVisible)
-                Close(table);
+                { Result = table; DialogResult = true; }
         }
         catch (Exception error)
         {
@@ -51,8 +55,8 @@ internal sealed partial class WorkbookImportWindow : Window
 
     private void ShowStatus(string text, bool error = false)
     {
-        LoadStatus.IsVisible = true;
+        LoadStatus.Visibility = Visibility.Visible;
         LoadStatus.Text = text;
-        LoadStatus.Classes.Set("error", error);
+        LoadStatus.Foreground = error ? Brushes.Firebrick : Brushes.Teal;
     }
 }

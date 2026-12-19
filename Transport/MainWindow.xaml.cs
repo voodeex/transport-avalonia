@@ -1,10 +1,10 @@
 using System.Globalization;
-using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Automation;
+using System.IO;
+using Microsoft.Win32;
 
 namespace Transport.Desktop;
 
@@ -16,12 +16,12 @@ public sealed partial class MainWindow : Window
     private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("ru-RU");
     private static readonly decimal[,] ExampleTariffs =
     {
-        { 40, 19, 25, 25, 35 },
-        { 49, 26, 27, 18, 38 },
-        { 46, 27, 36, 40, 45 }
+        { 22, 14, 16, 28, 30 },
+        { 19, 17, 26, 36, 36 },
+        { 37, 30, 31, 39, 41 }
     };
-    private static readonly decimal[] ExampleSupply = [230, 250, 170];
-    private static readonly decimal[] ExampleDemand = [140, 90, 160, 110, 150];
+    private static readonly decimal[] ExampleSupply = [350, 200, 300];
+    private static readonly decimal[] ExampleDemand = [170, 140, 200, 195, 145];
 
     private TransportTable _layout = null!;
     private TextBox[,] _tariffs = null!;
@@ -33,8 +33,6 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SupplierCount.Maximum = TransportTable.MaxPoints;
-        ConsumerCount.Maximum = TransportTable.MaxPoints;
         LoadExample();
     }
 
@@ -51,12 +49,12 @@ public sealed partial class MainWindow : Window
         _demand = new TextBox[table.Columns];
         InputGrid.Children.Clear();
         InputGrid.RowDefinitions.Clear();
-        InputGrid.ColumnDefinitions = MatrixColumns(table);
+        SetColumns(InputGrid, table);
         for (int row = 0; row < table.Rows + 2; row++)
-            InputGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            InputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        SupplierCount.Value = table.Suppliers;
-        ConsumerCount.Value = table.Consumers;
+        SupplierCount.Text = table.Suppliers.ToString();
+        ConsumerCount.Text = table.Consumers.ToString();
         AddLabel(InputGrid, 0, 0, "Тарифы", true);
         for (int column = 0; column < table.Columns; column++)
             AddLabel(InputGrid, 0, column + 1, table.ConsumerLabel(column), true, column >= table.Consumers);
@@ -94,19 +92,12 @@ public sealed partial class MainWindow : Window
 
     private TextBox AddInput(int row, int column, string label, string? value, bool total = false, bool dummy = false)
     {
-        var input = new TextBox { Text = value, IsReadOnly = dummy, Classes = { "number" } };
-        input.Classes.Set("total", total);
-        input.Classes.Set("dummy", dummy);
+        var input = new TextBox { Text = value, IsReadOnly = dummy };
+        input.Background = dummy ? Brushes.Gainsboro : total ? Brushes.AliceBlue : Brushes.White;
         AutomationProperties.SetName(input, label);
-        input.PropertyChanged += Input_PropertyChanged;
+        input.TextChanged += (_, _) => UpdateResults(false);
         AddCell(InputGrid, row, column, input);
         return input;
-    }
-
-    private void Input_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == TextBox.TextProperty)
-            UpdateResults(calculate: false);
     }
 
     private void Reset_Click(object? sender, RoutedEventArgs e) => LoadExample();
@@ -116,8 +107,8 @@ public sealed partial class MainWindow : Window
 
     private void Resize_Click(object? sender, RoutedEventArgs e)
     {
-        if (SupplierCount.Value is not decimal suppliers || ConsumerCount.Value is not decimal consumers ||
-            suppliers != decimal.Truncate(suppliers) || consumers != decimal.Truncate(consumers) ||
+        if (!int.TryParse(SupplierCount.Text, out int suppliers) ||
+            !int.TryParse(ConsumerCount.Text, out int consumers) ||
             suppliers is < 1 or > TransportTable.MaxPoints || consumers is < 1 or > TransportTable.MaxPoints)
         {
             ShowStatus($"Укажите целое число от 1 до {TransportTable.MaxPoints} для каждой стороны.", error: true);
@@ -192,7 +183,7 @@ public sealed partial class MainWindow : Window
 
     private void UpdateResults(bool calculate)
     {
-        ResultsPanel.IsVisible = false;
+        ResultsPanel.Visibility = Visibility.Collapsed;
         NorthwestTab.Content = null;
         MinimumTab.Content = null;
         _northwest = null;
@@ -242,7 +233,7 @@ public sealed partial class MainWindow : Window
                 : $"План по методу {betterMethod} дешевле на {Format(Math.Abs(northwest.Cost - minimum.Cost))} ед.";
             _northwest = northwest;
             _minimum = minimum;
-            ResultsPanel.IsVisible = true;
+            ResultsPanel.Visibility = Visibility.Visible;
         }
         catch (FormatException error)
         {
@@ -257,7 +248,7 @@ public sealed partial class MainWindow : Window
     private void ShowStatus(string text, bool error = false)
     {
         BalanceStatus.Text = text;
-        BalanceStatus.Classes.Set("error", error);
+        BalanceStatus.Foreground = error ? Brushes.Firebrick : Brushes.Teal;
     }
 
     private void ShowOverflow() =>
@@ -276,26 +267,34 @@ public sealed partial class MainWindow : Window
 
     private static StackPanel CreatePlanView(TransportTable table, TransportPlan plan)
     {
-        var view = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 2) };
+        var view = new StackPanel { Margin = new Thickness(0, 10, 0, 2) };
         view.Children.Add(new ScrollViewer
         {
-            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = CreatePlanGrid(table, plan.Quantities)
         });
         string kind = plan.IsDegenerate ? "вырожденный план" : "невырожденный план";
         view.Children.Add(new TextBlock
         {
             Text = $"Положительных перевозок {plan.Steps.Count} из {plan.RequiredBasisSize} · {kind}",
-            Classes = { "muted" }
+            Foreground = Brushes.SlateGray, Margin = new Thickness(4)
         });
 
+        var steps = plan.Steps.Select((step, index) =>
+            $"{index+1}. {table.SupplierLabel(step.Row)} → {table.ConsumerLabel(step.Column)}   " +
+            $"{Format(step.Quantity)} × {Format(step.Tariff)} = {Format(step.Cost)}");
+        view.Children.Add(new Expander {
+            Header = "Порядок распределения груза",
+            Content = new TextBlock { Text = string.Join(Environment.NewLine, steps), Margin = new Thickness(12) }
+        });
         return view;
     }
 
     private static Grid CreatePlanGrid(TransportTable table, decimal[,] quantities)
     {
-        var grid = new Grid { ColumnDefinitions = MatrixColumns(table) };
+        var grid = new Grid();
+        SetColumns(grid, table);
         AddTableRow(grid, 0, ["Перевозки, т", .. Enumerable.Range(0, table.Columns).Select(table.ConsumerLabel), "Отправлено"], true);
 
         var received = new decimal[table.Columns];
@@ -317,23 +316,25 @@ public sealed partial class MainWindow : Window
         return grid;
     }
 
-    private static ColumnDefinitions MatrixColumns(TransportTable table)
+    private static void SetColumns(Grid grid, TransportTable table)
     {
-        var definitions = new ColumnDefinitions("116");
+        var definitions = grid.ColumnDefinitions;
+        definitions.Clear();
+        definitions.Add(new ColumnDefinition { Width = new GridLength(120) });
         for (int column = 0; column < table.Columns; column++)
         {
-            definitions.Add(new ColumnDefinition(GridLength.Star)
+            definitions.Add(new ColumnDefinition
             {
                 MinWidth = column >= table.Consumers ? 125 : 68
             });
         }
-        definitions.Add(new ColumnDefinition(new GridLength(116)));
-        return definitions;
+        definitions.Add(new ColumnDefinition { Width = new GridLength(116) });
+
     }
 
     private static void AddTableRow(Grid grid, int row, IReadOnlyList<string> cells, bool heading = false)
     {
-        grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         for (int column = 0; column < cells.Count; column++)
             AddLabel(grid, row, column, cells[column], heading);
     }
@@ -345,16 +346,17 @@ public sealed partial class MainWindow : Window
             Text = text,
             TextAlignment = column == 0 ? TextAlignment.Left : TextAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            FontWeight = heading ? FontWeight.SemiBold : FontWeight.Normal,
+            FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal,
             TextWrapping = TextWrapping.Wrap
         };
-        var cell = new Border { Child = label, Classes = { "tableCell" } };
-        cell.Classes.Set("heading", heading);
-        cell.Classes.Set("dummy", dummy);
+        var cell = new Border {
+            Child = label, Padding = new Thickness(7,4,7,4), Margin = new Thickness(1),
+            Background = dummy ? Brushes.Gainsboro : heading ? Brushes.AliceBlue : Brushes.WhiteSmoke
+        };
         AddCell(grid, row, column, cell);
     }
 
-    private static void AddCell(Grid grid, int row, int column, Control control)
+    private static void AddCell(Grid grid, int row, int column, UIElement control)
     {
         Grid.SetRow(control, row);
         Grid.SetColumn(control, column);

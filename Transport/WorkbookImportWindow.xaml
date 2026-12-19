@@ -1,31 +1,33 @@
-<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Transport.Desktop.WorkbookImportWindow"
         Title="Импорт из Excel" Width="500" SizeToContent="Height"
-        CanResize="False" WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="22" Spacing="12">
-        <StackPanel Spacing="4">
-            <TextBlock Text="Лист Excel" Classes="muted" />
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="22">
+        <StackPanel>
+            <TextBlock Text="Лист Excel" Style="{StaticResource muted}" />
             <ComboBox x:Name="SheetChoice" HorizontalAlignment="Stretch" AutomationProperties.Name="Лист Excel" />
         </StackPanel>
-        <TextBlock Classes="muted" TextWrapping="Wrap"
+        <TextBlock Style="{StaticResource muted}" TextWrapping="Wrap"
                    Text="Оставьте диапазоны пустыми, чтобы найти таблицу по заголовкам «Запасы» и «Потребности». При ручном вводе укажите только ячейки с числами." />
-        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
+        <Grid Margin="0,10">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <TextBlock Text="Тарифы" />
             <TextBlock Grid.Column="1" Text="Запасы" />
             <TextBlock Grid.Column="2" Text="Потребности" />
-            <TextBox x:Name="TariffRange" Grid.Row="1" PlaceholderText="B4:F6" Margin="0,4,8,0"
+            <TextBox x:Name="TariffRange" Grid.Row="1" ToolTip="B4:F6" Margin="0,4,8,0"
                      AutomationProperties.Name="Диапазон тарифов" />
-            <TextBox x:Name="SupplyRange" Grid.Row="1" Grid.Column="1" PlaceholderText="G4:G6" Margin="0,4,8,0"
+            <TextBox x:Name="SupplyRange" Grid.Row="1" Grid.Column="1" ToolTip="G4:G6" Margin="0,4,8,0"
                      AutomationProperties.Name="Диапазон запасов" />
-            <TextBox x:Name="DemandRange" Grid.Row="1" Grid.Column="2" PlaceholderText="B7:F7" Margin="0,4,0,0"
+            <TextBox x:Name="DemandRange" Grid.Row="1" Grid.Column="2" ToolTip="B7:F7" Margin="0,4,0,0"
                      AutomationProperties.Name="Диапазон потребностей" />
         </Grid>
-        <TextBlock x:Name="LoadStatus" IsVisible="False" TextWrapping="Wrap"
+        <TextBlock x:Name="LoadStatus" Visibility="Collapsed" TextWrapping="Wrap"
                    AutomationProperties.LiveSetting="Polite" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Отмена" IsCancel="True" Click="Cancel_Click" />
-            <Button x:Name="LoadButton" Content="Импортировать" Classes="accent"
+            <Button x:Name="LoadButton" Content="Импортировать" Style="{StaticResource accent}"
                     IsDefault="True" Click="Load_Click" />
         </StackPanel>
     </StackPanel>
